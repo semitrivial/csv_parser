@@ -46,7 +46,7 @@ char *fread_csv_line(FILE *fp, int max_line_size, int *done, int *err) {
     static char read_buf[READ_BLOCK_SIZE], *read_ptr, *read_end;
     static int fread_len, prev_max_line_size = -1;
     static char *buf;
-    char *bptr, *limit;
+    char *bptr, *limit, *result;
     char ch;
     int fQuote;
 
@@ -54,7 +54,7 @@ char *fread_csv_line(FILE *fp, int max_line_size, int *done, int *err) {
         if ( prev_max_line_size != -1 ) {
             free( buf );
         }
-        buf = malloc( max_line_size + 1 );
+        buf = malloc( (size_t)max_line_size + 1 );
         if ( !buf ) {
             *err = CSV_ERR_NO_MEMORY;
             prev_max_line_size = -1;
@@ -112,5 +112,9 @@ char *fread_csv_line(FILE *fp, int max_line_size, int *done, int *err) {
 
     *done = !ch;
     *bptr = '\0';
-    return strdup(buf);
+    result = strdup(buf);
+    if ( !result ) {
+        *err = CSV_ERR_NO_MEMORY;
+    }
+    return result;
 }
