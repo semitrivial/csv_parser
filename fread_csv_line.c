@@ -79,6 +79,8 @@ char *fread_csv_line(FILE *fp, int max_line_size, int *done, int *err) {
 
         if ( bptr >= limit ) {
             free( buf );
+            buf = NULL;
+            prev_max_line_size = -1;
             *err = CSV_ERR_LONGLINE;
             return NULL;
         }
