@@ -1,10 +1,12 @@
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "../csv.h"
 
 int test_parse_csv(void);
 int test_split_on_unescaped_newlines(void);
 int test_fread_csv_line(void);
+int test_fread_csv_line_quote_limit(void);
 
 void run_test(const char *name, int test(void)) {
   int result;
@@ -23,6 +25,7 @@ int main(void) {
   run_test("test_split_on_unescaped_newlines", test_split_on_unescaped_newlines);
 
   run_test("test_fread_csv_line", test_fread_csv_line);
+  run_test("test_fread_csv_line_quote_limit", test_fread_csv_line_quote_limit);
 }
 
 int test_parse_csv(void)
@@ -115,4 +118,35 @@ int test_fread_csv_line(void) {
     return 0;
   }
   return 1;
+}
+
+int test_fread_csv_line_quote_limit(void) {
+  FILE *fp = tmpfile();
+  char *line;
+  int done = 0, err = -1, ok = 1;
+
+  if ( !fp ) return 0;
+  fputs("\"\",\n\"\"\n\"\"\"\"\n", fp);
+  rewind(fp);
+
+  line = fread_csv_line(fp, 2, &done, &err);
+  if ( line || err != CSV_ERR_LONGLINE ) ok = 0;
+  free(line);
+
+  /* The error consumed the comma but not the newline. */
+  line = fread_csv_line(fp, 2, &done, &err);
+  if ( !line || strcmp(line, "") || done ) ok = 0;
+  free(line);
+
+  line = fread_csv_line(fp, 2, &done, &err);
+  if ( !line || strcmp(line, "\"\"") || done ) ok = 0;
+  free(line);
+
+  err = -1;
+  line = fread_csv_line(fp, 2, &done, &err);
+  if ( line || err != CSV_ERR_LONGLINE ) ok = 0;
+  free(line);
+
+  fclose(fp);
+  return ok;
 }

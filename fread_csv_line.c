@@ -96,6 +96,13 @@ char *fread_csv_line(FILE *fp, int max_line_size, int *done, int *err) {
                     }
                     fQuote = 0;
                 }
+                if ( bptr >= limit ) {
+                    free( buf );
+                    buf = NULL;
+                    prev_max_line_size = -1;
+                    *err = CSV_ERR_LONGLINE;
+                    return NULL;
+                }
                 *bptr++ = ch;
             }
         } else if ( ch == '\"' ) {
