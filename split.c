@@ -47,7 +47,17 @@ char **split_on_unescaped_newlines(const char *txt) {
         } else if ( *ptr == '\n' || !*ptr ) {
             size_t len = ptr - lineStart;
 
-            if ( len == 0 ) {
+            /*
+             * End of input with nothing pending: we're done.  This also
+             * drops the empty tail after a final newline, so that "a\nb\n"
+             * yields ["a","b"] rather than ["a","b",""].
+             *
+             * Note: we must NOT bail out on every zero-length segment.  A
+             * zero-length segment at an (unescaped) '\n' is a genuine blank
+             * line in the middle of the input; returning here would silently
+             * discard that line and every line after it.
+             */
+            if ( !*ptr && len == 0 ) {
                 *bptr = NULL;
                 return buf;
             }
@@ -64,14 +74,14 @@ char **split_on_unescaped_newlines(const char *txt) {
 
             memcpy( *bptr, lineStart, len );
             (*bptr)[len] = '\0';
+            bptr++;
 
-            if ( *ptr ) {
-                lineStart = ptr + 1;
-                bptr++;
-            } else {
-                bptr[1] = NULL;
+            if ( !*ptr ) {
+                *bptr = NULL;
                 return buf;
             }
+
+            lineStart = ptr + 1;
         }
     }
 }
